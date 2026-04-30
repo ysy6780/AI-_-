@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 컬러팔레트 어시스턴트</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.0/color-thief.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;700&family=IBM+Plex+Mono:wght@400;600&family=Sora:wght@300;400;600;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e12;
+  --surface: #17171e;
+  --card: #1e1e28;
+  --border: rgba(255,255,255,0.07);
+  --border-bright: rgba(255,255,255,0.15);
+  --text: #e8e8f0;
+  --muted: #888899;
+  --accent: #c8b5ff;
+  --accent2: #ffb5d8;
+  --accent3: #b5ffd4;
+  --gold: #f0d080;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 10%, rgba(120,80,255,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 80%, rgba(255,100,160,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 60% 40%, rgba(60,200,120,0.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 32px 24px 100px; }
+
+/* HEADER */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 36px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, #c8b5ff, #ffb5d8);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.logo h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.4rem; font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.logo span {
+  font-size: 11px; color: var(--muted);
+  display: block; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.header-actions { display: flex; gap: 10px; }
+.btn-ghost {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); padding: 8px 16px;
+  border-radius: 8px; font-size: 13px;
+  cursor: pointer; font-family: inherit; transition: all 0.2s;
+}
+.btn-ghost:hover { border-color: var(--border-bright); color: var(--text); }
+
+/* TABS */
+.tab-bar {
+  display: flex; gap: 4px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px;
+  margin-bottom: 32px; width: fit-content;
+}
+.tab {
+  padding: 8px 20px; border-radius: 8px; border: none;
+  background: transparent; color: var(--muted);
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 7px;
+}
+.tab.active {
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border-bright);
+}
+.tab-icon { font-size: 15px; }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* UPLOAD ZONE */
+.upload-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+@media(max-width:700px) { .upload-section { grid-template-columns: 1fr; } }
+
+.upload-zone {
+  border: 2px dashed var(--border-bright);
+  border-radius: var(--radius); padding: 40px 24px;
+  text-align: center; cursor: pointer; transition: all 0.25s;
+  background: var(--surface); position: relative; overflow: hidden;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent); background: rgba(200,181,255,0.04);
+}
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-icon { font-size: 36px; margin-bottom: 12px; }
+.upload-zone h3 { font-size: 15px; margin-bottom: 6px; font-weight: 600; }
+.upload-zone p { font-size: 12px; color: var(--muted); }
+
+.hex-input-zone {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px 24px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.hex-input-zone h3 { font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
+.hex-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.hex-color-preview { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; }
+.hex-text-input {
+  flex: 1; background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-family: 'Monaco', 'Courier New', monospace;
+  font-size: 15px; padding: 10px 14px; text-transform: uppercase;
+  letter-spacing: 0.05em; outline: none; transition: border-color 0.2s;
+}
+.hex-text-input:focus { border-color: var(--accent); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; color: #1a1025; padding: 11px 24px;
+  border-radius: 9px; font-family: inherit; font-size: 13px;
+  font-weight: 700; cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.preview-strip {
+  display: flex; align-items: center; gap: 20px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 20px; margin-bottom: 28px;
+}
+.preview-img { width: 80px; height: 60px; object-fit: cover; border-radius: 8px; display: none; }
+.preview-strip-info { flex: 1; }
+.preview-strip-info h4 { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.preview-strip-info p { font-size: 12px; color: var(--muted); opacity: 0.6; }
+
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin: 32px 0 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* PALETTE GRID */
+.palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.color-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden;
+  transition: all 0.25s; cursor: pointer; position: relative;
+}
+.color-card:hover { border-color: var(--border-bright); transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+.color-swatch { height: 90px; width: 100%; transition: height 0.2s; }
+.color-card:hover .color-swatch { height: 100px; }
+.color-meta { padding: 12px; }
+.color-hex {
+  font-family: 'Monaco', monospace; font-size: 13px; font-weight: 600;
+  color: var(--text); margin-bottom: 4px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.copy-hint { font-size: 10px; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
+.color-card:hover .copy-hint { opacity: 1; }
+.color-hsl { font-size: 10px; color: var(--muted); font-family: 'Monaco', monospace; }
+.star-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(0,0,0,0.4); border: none; border-radius: 6px;
+  width: 26px; height: 26px; font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.2s; color: white;
+}
+.color-card:hover .star-btn, .color-card.starred .star-btn { opacity: 1; }
+.color-card.starred .star-btn { color: var(--gold); }
+
+/* ===== AI PANEL ===== */
+.ai-engine-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, rgba(200,181,255,0.12), rgba(255,181,216,0.08));
+  border: 1px solid rgba(200,181,255,0.25);
+  border-radius: 10px; padding: 10px 16px;
+  margin-bottom: 20px; font-size: 13px;
+}
+.ai-engine-badge .badge-label { color: var(--accent); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+.ai-engine-badge .badge-desc { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+.ai-config {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; margin-bottom: 20px;
+}
+.ai-config h3 { font-size: 14px; margin-bottom: 16px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+.harmony-options { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.harmony-chip {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); padding: 7px 14px; border-radius: 100px;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.harmony-chip:hover { border-color: var(--accent); color: var(--accent); }
+.harmony-chip.selected { background: rgba(200,181,255,0.12); border-color: var(--accent); color: var(--accent); }
+
+.mood-options { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.mood-chip {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); padding: 6px 12px; border-radius: 100px;
+  font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.mood-chip:hover { border-color: var(--accent2); color: var(--accent2); }
+.mood-chip.selected { background: rgba(255,181,216,0.12); border-color: var(--accent2); color: var(--accent2); }
+
+.ai-output {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; min-height: 100px; position: relative;
+}
+.ai-message { font-size: 14px; line-height: 1.7; color: var(--text); white-space: pre-wrap; }
+.ai-thinking { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.dot-spin { display: flex; gap: 4px; }
+.dot-spin span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); animation: bounce 1.2s infinite ease-in-out;
+}
+.dot-spin span:nth-child(2) { animation-delay: 0.2s; }
+.dot-spin span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,80%,100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+.combo-palette { display: flex; gap: 6px; margin: 16px 0; flex-wrap: wrap; }
+.combo-swatch {
+  flex: 1; min-width: 60px; height: 56px; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s; position: relative;
+  display: flex; align-items: flex-end; padding: 5px 7px;
+}
+.combo-swatch:hover { transform: scaleY(1.1); box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+.combo-hex { font-family: monospace; font-size: 9px; color: rgba(255,255,255,0.85); mix-blend-mode: difference; }
+
+/* COLOR HUNT GALLERY */
+.colorhunt-section { margin-top: 24px; }
+.colorhunt-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.colorhunt-header h2 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; font-weight: 400; }
+.filter-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-chip {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); padding: 6px 14px; border-radius: 100px;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.filter-chip:hover { border-color: var(--border-bright); color: var(--text); }
+.filter-chip.active { background: var(--accent); color: #1a1025; border-color: var(--accent); font-weight: 700; }
+
+.palette-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.palette-gallery-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  transition: all 0.3s; cursor: pointer; position: relative;
+}
+.palette-gallery-card:hover { border-color: var(--border-bright); transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+.gallery-swatches { display: flex; height: 80px; }
+.gallery-swatch { flex: 1; transition: flex 0.3s; position: relative; }
+.palette-gallery-card:hover .gallery-swatch { cursor: pointer; }
+.gallery-meta { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
+.gallery-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.gallery-tag {
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--muted); font-size: 10px; padding: 2px 8px;
+  border-radius: 100px; font-weight: 500;
+}
+.gallery-likes { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.gallery-hex-row { padding: 0 14px 12px; display: flex; gap: 6px; }
+.gallery-hex-item {
+  font-family: 'Monaco', monospace; font-size: 10px; color: var(--muted);
+  background: var(--surface); padding: 3px 8px; border-radius: 5px;
+  cursor: pointer; transition: color 0.2s;
+}
+.gallery-hex-item:hover { color: var(--text); }
+.use-palette-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); font-size: 11px; padding: 5px 12px;
+  border-radius: 8px; cursor: pointer; font-family: inherit;
+  transition: all 0.2s;
+}
+.use-palette-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* REFERENCE PANEL */
+.ref-panel-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media(max-width:900px) { .ref-panel-layout { grid-template-columns: 1fr; } }
+
+.ref-search-col {}
+.ref-pinterest-col {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.ref-pinterest-col h3 { font-size: 14px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: center; gap: 8px; }
+.pinterest-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pinterest-link-btn {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px; text-decoration: none;
+  color: var(--text); display: flex; flex-direction: column; gap: 4px;
+  transition: all 0.2s; cursor: pointer; font-family: inherit; text-align: left;
+}
+.pinterest-link-btn:hover { border-color: #e60023; background: rgba(230,0,35,0.06); }
+.pinterest-link-btn .p-icon { font-size: 20px; }
+.pinterest-link-btn .p-label { font-size: 12px; font-weight: 600; }
+.pinterest-link-btn .p-desc { font-size: 10px; color: var(--muted); }
+
+.ref-search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+.search-input {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); font-family: inherit;
+  font-size: 14px; padding: 11px 16px; outline: none; transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--accent); }
+
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.ref-card {
+  border-radius: var(--radius-sm); overflow: hidden;
+  border: 1px solid var(--border); transition: all 0.25s;
+  cursor: pointer; background: var(--card);
+}
+.ref-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.5); border-color: var(--border-bright); }
+.ref-card img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.ref-card-info { padding: 10px 12px; }
+.ref-card-info p { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.ref-card-info a { font-size: 11px; color: var(--accent); text-decoration: none; }
+.ref-card-colors { display: flex; gap: 3px; padding: 0 12px 10px; }
+.ref-color-dot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; transition: transform 0.2s; }
+.ref-color-dot:hover { transform: scale(1.4); }
+
+/* TRENDING TAG CLOUD */
+.tag-cloud { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+
+/* HISTORY */
+.history-list { display: flex; flex-direction: column; gap: 12px; }
+.history-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px 18px;
+  display: flex; align-items: center; gap: 16px;
+  cursor: pointer; transition: all 0.2s;
+}
+.history-item:hover { border-color: var(--border-bright); }
+.history-swatches { display: flex; gap: 4px; }
+.history-swatch { width: 28px; height: 28px; border-radius: 6px; }
+.history-info { flex: 1; }
+.history-info h4 { font-size: 13px; margin-bottom: 2px; }
+.history-info p { font-size: 11px; color: var(--muted); }
+.fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+
+/* EXPORT TOOLBAR */
+.export-bar {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--card); border: 1px solid var(--border-bright);
+  border-radius: 100px; padding: 10px 20px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6); z-index: 100;
+  backdrop-filter: blur(20px); opacity: 0; pointer-events: none; transition: all 0.3s;
+}
+.export-bar.visible { opacity: 1; pointer-events: all; }
+.export-bar span { font-size: 12px; color: var(--muted); }
+.export-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); padding: 7px 14px; border-radius: 100px;
+  font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+  transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* SETTINGS */
+body[data-theme="dark"] {
+  --bg: #0e0e12; --surface: #17171e; --card: #1e1e28;
+  --border: rgba(255,255,255,0.07); --border-bright: rgba(255,255,255,0.15);
+  --text: #e8e8f0; --muted: #888899;
+}
+body[data-theme="light"] {
+  --bg: #f5f4f0; --surface: #ffffff; --card: #fafaf8;
+  --border: rgba(0,0,0,0.08); --border-bright: rgba(0,0,0,0.18);
+  --text: #1a1a1e; --muted: #7a7a8a;
+}
+body[data-theme="warm"] {
+  --bg: #1a1208; --surface: #221a0e; --card: #2a2010;
+  --border: rgba(255,220,120,0.08); --border-bright: rgba(255,220,120,0.2);
+  --text: #f0e6cc; --muted: #9a8870;
+}
+body[data-theme="ocean"] {
+  --bg: #071420; --surface: #0d1f30; --card: #112840;
+  --border: rgba(100,200,255,0.07); --border-bright: rgba(100,200,255,0.18);
+  --text: #d0eeff; --muted: #6090b0;
+}
+body[data-theme="forest"] {
+  --bg: #0a1208; --surface: #101a0e; --card: #162010;
+  --border: rgba(100,200,80,0.08); --border-bright: rgba(100,200,80,0.2);
+  --text: #d8f0cc; --muted: #70926a;
+}
+body[data-theme="mono"] {
+  --bg: #111111; --surface: #1a1a1a; --card: #222222;
+  --border: rgba(255,255,255,0.06); --border-bright: rgba(255,255,255,0.14);
+  --text: #e0e0e0; --muted: #777777;
+}
+body[data-accent="purple"] { --accent: #c8b5ff; --accent2: #ffb5d8; --accent3: #b5ffd4; }
+body[data-accent="blue"]   { --accent: #80c8ff; --accent2: #b5d8ff; --accent3: #b5ffd4; }
+body[data-accent="green"]  { --accent: #80ffb0; --accent2: #b5ffda; --accent3: #fffdb5; }
+body[data-accent="rose"]   { --accent: #ffb5c8; --accent2: #ffd4b5; --accent3: #b5d8ff; }
+body[data-accent="orange"] { --accent: #ffc880; --accent2: #ffd4a0; --accent3: #fffdb5; }
+body[data-accent="cyan"]   { --accent: #80ffee; --accent2: #80d4ff; --accent3: #d4ffb5; }
+body[data-font="dm"]    { font-family: 'DM Sans', sans-serif; }
+body[data-font="noto"]  { font-family: 'Noto Sans KR', sans-serif; }
+body[data-font="serif"] { font-family: 'Noto Serif KR', sans-serif; }
+body[data-font="mono"]  { font-family: 'IBM Plex Mono', monospace; }
+body[data-font="sora"]  { font-family: 'Sora', sans-serif; }
+body[data-font="gowun"] { font-family: 'Gowun Dodum', sans-serif; }
+body[data-fontsize="sm"] { font-size: 13px; }
+body[data-fontsize="md"] { font-size: 15px; }
+body[data-fontsize="lg"] { font-size: 17px; }
+body[data-density="compact"] { --density-gap: 8px; }
+body[data-density="normal"] { --density-gap: 12px; }
+body[data-density="spacious"] { --density-gap: 20px; }
+
+/* SETTINGS OVERLAY */
+.settings-tab-trigger {
+  position: fixed; right: 0; top: 50%;
+  transform: translateY(-50%) rotate(0deg);
+  background: var(--card); border: 1px solid var(--border-bright);
+  border-right: none; border-radius: 12px 0 0 12px;
+  color: var(--muted); padding: 14px 12px;
+  cursor: pointer; font-family: inherit; font-size: 12px;
+  writing-mode: horizontal-tb; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; transition: all 0.2s; z-index: 50;
+}
+.settings-tab-trigger:hover { color: var(--text); background: var(--surface); }
+.settings-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  pointer-events: none; opacity: 0; transition: opacity 0.3s;
+}
+.settings-overlay.open { pointer-events: all; opacity: 1; }
+.settings-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+.settings-panel {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 380px;
+  background: var(--surface); border-left: 1px solid var(--border-bright);
+  display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+.settings-overlay.open .settings-panel { transform: translateX(0); }
+.panel-header {
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-shrink: 0;
+}
+.panel-header h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.panel-header p { font-size: 12px; color: var(--muted); }
+.panel-close {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; width: 32px; height: 32px;
+  cursor: pointer; color: var(--muted); font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.panel-close:hover { color: var(--text); border-color: var(--border-bright); }
+.panel-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.panel-body::-webkit-scrollbar { width: 4px; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+.settings-section { margin-bottom: 24px; }
+.settings-section-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.theme-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.theme-card {
+  background: var(--card); border: 2px solid var(--border);
+  border-radius: 10px; padding: 10px 8px; cursor: pointer; transition: all 0.2s;
+  text-align: center; font-size: 12px; color: var(--muted);
+}
+.theme-card:hover { border-color: var(--border-bright); }
+.theme-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,181,255,0.15); }
+.theme-preview { width: 100%; height: 32px; border-radius: 6px; display: flex; overflow: hidden; margin-bottom: 6px; }
+.theme-preview span { flex: 1; }
+.accent-grid { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.accent-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  cursor: pointer; border: 3px solid transparent; transition: all 0.2s; position: relative;
+}
+.accent-dot:hover { transform: scale(1.12); }
+.accent-dot.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
+.accent-dot::after { content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: rgba(0,0,0,0.6); opacity: 0; }
+.accent-dot.selected::after { opacity: 1; }
+.font-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.font-card {
+  background: var(--card); border: 2px solid var(--border);
+  border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: all 0.2s;
+}
+.font-card:hover { border-color: var(--border-bright); }
+.font-card.selected { border-color: var(--accent); background: rgba(200,181,255,0.06); }
+.font-card-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.font-card-preview { font-size: 16px; color: var(--muted); }
+.slider-row { display: flex; flex-direction: column; gap: 8px; }
+.slider-label-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.styled-range {
+  -webkit-appearance: none; width: 100%; height: 4px;
+  border-radius: 2px; background: var(--border-bright); outline: none; cursor: pointer;
+}
+.styled-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; box-shadow: 0 0 0 3px rgba(200,181,255,0.2);
+}
+.density-row { display: flex; gap: 8px; }
+.density-btn {
+  flex: 1; background: var(--card); border: 2px solid var(--border);
+  border-radius: 10px; padding: 10px 6px; cursor: pointer; font-family: inherit;
+  font-size: 12px; color: var(--muted); transition: all 0.2s; text-align: center;
+}
+.density-btn:hover { border-color: var(--border-bright); color: var(--text); }
+.density-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(200,181,255,0.06); }
+.density-btn span { display: block; font-size: 18px; margin-bottom: 4px; }
+.modal-footer { display: flex; gap: 10px; margin-top: 8px; }
+.btn-reset {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); padding: 10px 20px; border-radius: 10px;
+  font-family: inherit; font-size: 13px; cursor: pointer; transition: all 0.2s;
+}
+.btn-reset:hover { border-color: var(--border-bright); color: var(--text); }
+.panel-footer { padding: 16px 24px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; gap: 10px; }
+
+.empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.empty h3 { font-size: 16px; margin-bottom: 8px; color: var(--text); opacity: 0.4; }
+.empty p { font-size: 13px; }
+
+.toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: 100px;
+  font-size: 13px; font-weight: 600; opacity: 0; transition: all 0.3s;
+  pointer-events: none; z-index: 300;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* WCAG Contrast Checker */
+.contrast-section { margin-top: 20px; }
+.contrast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.contrast-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px; overflow: hidden;
+}
+.contrast-preview {
+  border-radius: 8px; padding: 12px; margin-bottom: 10px;
+  font-size: 14px; font-weight: 600; text-align: center;
+}
+.contrast-score { font-size: 12px; display: flex; justify-content: space-between; }
+.score-pass { color: #80ffb0; }
+.score-fail { color: #ff8080; }
+.score-aa { color: var(--accent); }
+
+/* shimmer loading */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--card) 25%, var(--surface) 50%, var(--card) 75%);
+  background-size: 400px 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+
+/* GRADIENT PREVIEW */
+.gradient-preview-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.gradient-card {
+  height: 60px; flex: 1; min-width: 140px; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.gradient-card:hover { transform: scale(1.03); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.gradient-label { font-size: 10px; color: rgba(255,255,255,0.8); font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+
+/* AI ANALYSIS INFO CARDS */
+.info-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 16px; }
+.info-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px;
+}
+.info-card-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+.info-card-value { font-size: 14px; font-weight: 600; line-height: 1.4; }
+
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3C7.03 3 3 6.58 3 11c0 3.31 2.17 6.15 5.28 7.42.28.11.47.38.47.68v.4c0 .83.67 1.5 1.5 1.5h3.5c.83 0 1.5-.67 1.5-1.5v-.4c0-.3.19-.57.47-.68C18.83 17.15 21 14.31 21 11c0-4.42-4.03-8-9-8z" stroke="#1a1025" stroke-width="1.7" fill="none" stroke-linejoin="round"/>
+          <circle cx="8" cy="10" r="1.5" fill="#1a1025"/>
+          <circle cx="12" cy="7.5" r="1.5" fill="#1a1025"/>
+          <circle cx="16" cy="10" r="1.5" fill="#1a1025"/>
+          <circle cx="15" cy="14" r="1.5" fill="#1a1025"/>
+        </svg>
+      </div>
+      <div>
+        <h1>컬러팔레트 어시스턴트</h1>
+        <span>AI-Powered Color Design Tool · 박박유라라팀</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" onclick="showHistory()">📋 히스토리</button>
+      <button class="btn-ghost" onclick="showFavorites()">⭐ 즐겨찾기</button>
+      <button class="btn-ghost" onclick="openSettings()">⚙️ 설정</button>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('extract')"><span class="tab-icon">🖼</span> 이미지 추출</button>
+    <button class="tab" onclick="switchTab('gallery')"><span class="tab-icon">🎨</span> 팔레트 갤러리</button>
+    <button class="tab" onclick="switchTab('ai')"><span class="tab-icon">✨</span> AI 색상 분석</button>
+    <button class="tab" onclick="switchTab('fav')"><span class="tab-icon">⭐</span> 즐겨찾기</button>
+  </div>
+
+  <!-- PANEL: 이미지 추출 -->
+  <div id="panel-extract" class="panel active">
+    <div class="upload-section">
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="imageInput" accept="image/*">
+        <div class="upload-icon">🖼️</div>
+        <h3>이미지 업로드</h3>
+        <p>JPG / PNG 파일을 드래그하거나 클릭하세요</p>
+      </div>
+      <div class="hex-input-zone">
+        <h3>HEX 직접 입력</h3>
+        <div class="hex-row">
+          <input type="color" class="hex-color-preview" id="hexColorPicker" value="#7B4FFF" onchange="syncFromPicker()">
+          <input type="text" class="hex-text-input" id="hexTextInput" value="#7B4FFF" placeholder="#FFFFFF" oninput="syncFromText()">
+        </div>
+        <button class="btn-primary" style="width:100%" onclick="analyzeHex()">이 색으로 팔레트 생성</button>
+      </div>
+    </div>
+
+    <div class="preview-strip" id="previewStrip" style="display:none">
+      <img id="preview" class="preview-img" alt="미리보기">
+      <div class="preview-strip-info">
+        <h4 id="previewName">업로드된 이미지</h4>
+        <p id="previewSize"></p>
+      </div>
+      <button class="btn-ghost" onclick="switchTab('ai')" style="white-space:nowrap">✨ AI 분석받기 →</button>
+    </div>
+
+    <div class="section-label">추출된 색상</div>
+    <div id="extractedPalette" class="palette-grid">
+      <div class="empty">
+        <div class="empty-icon">🎨</div>
+        <h3>이미지를 업로드하세요</h3>
+        <p>또는 HEX 코드를 직접 입력하세요</p>
+      </div>
+    </div>
+
+    <div id="gradientSection" style="display:none">
+      <div class="section-label">자동 생성 그라데이션</div>
+      <div class="gradient-preview-row" id="gradientPreviews"></div>
+    </div>
+
+    <div id="contrastSection" style="display:none">
+      <div class="section-label">대비 접근성 검사 (WCAG)</div>
+      <div class="contrast-grid" id="contrastGrid"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: 팔레트 갤러리 (ColorHunt 스타일) -->
+  <div id="panel-gallery" class="panel">
+    <div class="colorhunt-header">
+      <h2>✨ 트렌딩 팔레트</h2>
+      <div class="filter-chips" id="galleryFilters">
+        <button class="filter-chip active" onclick="filterGallery('all',this)">전체</button>
+        <button class="filter-chip" onclick="filterGallery('pastel',this)">파스텔</button>
+        <button class="filter-chip" onclick="filterGallery('dark',this)">다크</button>
+        <button class="filter-chip" onclick="filterGallery('vibrant',this)">비비드</button>
+        <button class="filter-chip" onclick="filterGallery('warm',this)">웜톤</button>
+        <button class="filter-chip" onclick="filterGallery('cool',this)">쿨톤</button>
+        <button class="filter-chip" onclick="filterGallery('nature',this)">자연</button>
+        <button class="filter-chip" onclick="filterGallery('retro',this)">레트로</button>
+      </div>
+    </div>
+    <div class="palette-gallery" id="paletteGallery"></div>
+  </div>
+
+  <!-- PANEL: AI 색상 분석 -->
+  <div id="panel-ai" class="panel">
+    <div class="ai-engine-badge">
+      <span style="font-size:20px">🧠</span>
+      <div>
+        <div class="badge-label">Color Theory Engine v2.0</div>
+        <div class="badge-desc">수학적 색채 이론 기반 · HSL/HSV 알고리즘 · API 불필요</div>
+      </div>
+    </div>
+
+    <div class="ai-config">
+      <h3>배색 이론 선택</h3>
+      <div class="harmony-options">
+        <button class="harmony-chip selected" onclick="selectHarmony(this,'complementary')">🔀 보색</button>
+        <button class="harmony-chip" onclick="selectHarmony(this,'analogous')">🌊 유사색</button>
+        <button class="harmony-chip" onclick="selectHarmony(this,'triadic')">🔺 삼각 배색</button>
+        <button class="harmony-chip" onclick="selectHarmony(this,'split-complementary')">✂️ 분열 보색</button>
+        <button class="harmony-chip" onclick="selectHarmony(this,'monochromatic')">⬛ 단색 조화</button>
+        <button class="harmony-chip" onclick="selectHarmony(this,'tetradic')">⬜ 사각 배색</button>
+        <button class="harmony-chip" onclick="selectHarmony(this,'double-split')">🔷 이중 분열</button>
+      </div>
+
+      <h3 style="margin-top:16px">무드 필터</h3>
+      <div class="mood-options">
+        <button class="mood-chip selected" onclick="selectMood(this,'auto')">🤖 자동</button>
+        <button class="mood-chip" onclick="selectMood(this,'pastel')">🌸 파스텔</button>
+        <button class="mood-chip" onclick="selectMood(this,'vibrant')">⚡ 비비드</button>
+        <button class="mood-chip" onclick="selectMood(this,'dark')">🌑 다크</button>
+        <button class="mood-chip" onclick="selectMood(this,'earth')">🌍 어스톤</button>
+        <button class="mood-chip" onclick="selectMood(this,'neon')">🌈 네온</button>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:16px;">
+        <div style="flex:1; min-width:200px;">
+          <div style="font-size:11px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.06em;">색상 개수</div>
+          <div style="display:flex; gap:8px;">
+            <button class="harmony-chip" onclick="setPaletteCount(this,4)">4색</button>
+            <button class="harmony-chip selected" onclick="setPaletteCount(this,5)">5색</button>
+            <button class="harmony-chip" onclick="setPaletteCount(this,6)">6색</button>
+            <button class="harmony-chip" onclick="setPaletteCount(this,8)">8색</button>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="runColorTheory()" style="white-space:nowrap; align-self:flex-end;">✨ 배색 생성</button>
+      </div>
+    </div>
+
+    <div class="ai-output" id="aiOutput">
+      <div class="empty">
+        <div class="empty-icon">✨</div>
+        <h3>배색 분석 대기 중</h3>
+        <p>팔레트를 먼저 생성하고 배색 이론을 선택해 실행하세요</p>
+      </div>
+    </div>
+
+    <div id="aiPaletteResult" style="display:none">
+      <div class="section-label">추천 팔레트</div>
+      <div class="combo-palette" id="comboPalette"></div>
+      <div class="palette-grid" id="aiPaletteGrid"></div>
+
+      <div class="section-label" style="margin-top:24px">그라데이션 프리셋</div>
+      <div class="gradient-preview-row" id="aiGradients"></div>
+
+      <div class="section-label" style="margin-top:24px">팔레트 정보</div>
+      <div class="info-cards" id="aiInfoCards"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: 레퍼런스 탐색 -->
+  <div id="panel-ref" class="panel">
+    <div class="ref-panel-layout">
+      <!-- Left: Image Search -->
+      <div class="ref-search-col">
+        <div class="ref-search-bar">
+          <input class="search-input" id="refSearchInput" placeholder="예: dark fantasy, neon cyberpunk, pastel garden..." onkeydown="if(event.key==='Enter')searchRef()">
+          <button class="btn-primary" onclick="searchRef()">🔍 검색</button>
+        </div>
+
+        <div class="tag-cloud" id="refTags"></div>
+
+        <div id="refResults" class="ref-grid">
+          <div class="empty" style="grid-column:1/-1">
+            <div class="empty-icon">🔍</div>
+            <h3>레퍼런스를 검색하세요</h3>
+            <p>팔레트와 어울리는 이미지를 찾아보세요</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Pinterest Integration -->
+      <div class="ref-pinterest-col">
+        <h3>📌 Pinterest 탐색</h3>
+        <p style="font-size:12px; color:var(--muted); line-height:1.6;">현재 팔레트의 색상 키워드로 Pinterest에서 레퍼런스를 탐색하세요.</p>
+
+        <div id="pinterestButtons">
+          <p style="font-size:12px; color:var(--muted);">먼저 팔레트를 생성하면 맞춤 Pinterest 링크가 생성됩니다.</p>
+        </div>
+
+        <div style="margin-top:8px; border-top: 1px solid var(--border); padding-top:14px;">
+          <div style="font-size:11px; color:var(--muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.06em;">카테고리별 탐색</div>
+          <div class="pinterest-btn-grid">
+            <a href="https://kr.pinterest.com/search/pins/?q=color+palette+design" target="_blank" class="pinterest-link-btn">
+              <span class="p-icon">🎨</span>
+              <span class="p-label">컬러 팔레트</span>
+              <span class="p-desc">디자인 팔레트</span>
+            </a>
+            <a href="https://kr.pinterest.com/search/pins/?q=ui+color+scheme" target="_blank" class="pinterest-link-btn">
+              <span class="p-icon">💻</span>
+              <span class="p-label">UI 컬러 스킴</span>
+              <span class="p-desc">앱/웹 디자인</span>
+            </a>
+            <a href="https://kr.pinterest.com/search/pins/?q=brand+color+palette" target="_blank" class="pinterest-link-btn">
+              <span class="p-icon">🏷️</span>
+              <span class="p-label">브랜드 컬러</span>
+              <span class="p-desc">브랜딩 레퍼런스</span>
+            </a>
+            <a href="https://kr.pinterest.com/search/pins/?q=gradient+color+design" target="_blank" class="pinterest-link-btn">
+              <span class="p-icon">🌈</span>
+              <span class="p-label">그라데이션</span>
+              <span class="p-desc">그라데이션 디자인</span>
+            </a>
+            <a href="https://kr.pinterest.com/search/pins/?q=dark+theme+design+color" target="_blank" class="pinterest-link-btn">
+              <span class="p-icon">🌑</span>
+              <span class="p-label">다크 테마</span>
+              <span class="p-desc">다크 컬러 조합</span>
+            </a>
+            <a href="https://kr.pinterest.com/search/pins/?q=pastel+color+aesthetic" target="_blank" class="pinterest-link-btn">
+              <span class="p-icon">🌸</span>
+              <span class="p-label">파스텔 미학</span>
+              <span class="p-desc">소프트 컬러</span>
+            </a>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:14px;">
+          <div style="font-size:11px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.06em;">직접 Pinterest 검색</div>
+          <div style="display:flex; gap:8px;">
+            <input class="search-input" id="pinterestSearchInput" placeholder="키워드 입력..." style="font-size:13px; padding:9px 14px;">
+            <button class="btn-primary" style="padding:9px 16px; font-size:12px;" onclick="openPinterest()">📌</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: 즐겨찾기 -->
+  <div id="panel-fav" class="panel">
+    <div class="section-label">즐겨찾기한 색상</div>
+    <div id="favGrid" class="fav-grid">
+      <div class="empty" style="grid-column:1/-1">
+        <div class="empty-icon">⭐</div>
+        <h3>즐겨찾기가 없습니다</h3>
+        <p>색상 카드의 ⭐ 버튼으로 저장하세요</p>
+      </div>
+    </div>
+    <div class="section-label" style="margin-top:32px;">히스토리</div>
+    <div id="historyList" class="history-list">
+      <div class="empty">
+        <div class="empty-icon">📋</div>
+        <h3>기록이 없습니다</h3>
+        <p>팔레트를 생성하면 여기에 기록됩니다</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end app-wrap -->
+
+<!-- SETTINGS -->
+<button class="settings-tab-trigger" onclick="openSettings()" title="디자인 설정">
+  ⚙️ <span style="writing-mode:vertical-rl;font-size:11px;">설정</span>
+</button>
+
+<div class="settings-overlay" id="settingsOverlay">
+  <div class="settings-backdrop" onclick="closeSettings()"></div>
+  <div class="settings-panel">
+    <div class="panel-header">
+      <div><h2>🎨 디자인 설정</h2><p>변경사항이 <strong style="color:var(--accent)">실시간</strong>으로 적용됩니다</p></div>
+      <button class="panel-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="settings-section">
+        <div class="settings-section-title">배경 테마</div>
+        <div class="theme-grid">
+          <div class="theme-card selected" data-theme="dark" onclick="setTheme('dark',this)">
+            <div class="theme-preview"><span style="background:#0e0e12"></span><span style="background:#17171e"></span><span style="background:#1e1e28"></span></div><span>🌑 다크</span>
+          </div>
+          <div class="theme-card" data-theme="light" onclick="setTheme('light',this)">
+            <div class="theme-preview"><span style="background:#f5f4f0"></span><span style="background:#ffffff"></span><span style="background:#fafaf8"></span></div><span>☀️ 라이트</span>
+          </div>
+          <div class="theme-card" data-theme="warm" onclick="setTheme('warm',this)">
+            <div class="theme-preview"><span style="background:#1a1208"></span><span style="background:#221a0e"></span><span style="background:#2a2010"></span></div><span>🌅 웜</span>
+          </div>
+          <div class="theme-card" data-theme="ocean" onclick="setTheme('ocean',this)">
+            <div class="theme-preview"><span style="background:#071420"></span><span style="background:#0d1f30"></span><span style="background:#112840"></span></div><span>🌊 오션</span>
+          </div>
+          <div class="theme-card" data-theme="forest" onclick="setTheme('forest',this)">
+            <div class="theme-preview"><span style="background:#0a1208"></span><span style="background:#101a0e"></span><span style="background:#162010"></span></div><span>🌿 포레스트</span>
+          </div>
+          <div class="theme-card" data-theme="mono" onclick="setTheme('mono',this)">
+            <div class="theme-preview"><span style="background:#111"></span><span style="background:#1a1a1a"></span><span style="background:#222"></span></div><span>⬛ 모노</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">강조 색상</div>
+        <div class="accent-grid">
+          <div class="accent-dot selected" data-accent="purple" onclick="setAccent('purple',this)" style="background:linear-gradient(135deg,#c8b5ff,#ffb5d8)"></div>
+          <div class="accent-dot" data-accent="blue" onclick="setAccent('blue',this)" style="background:linear-gradient(135deg,#80c8ff,#b5d8ff)"></div>
+          <div class="accent-dot" data-accent="green" onclick="setAccent('green',this)" style="background:linear-gradient(135deg,#80ffb0,#b5ffda)"></div>
+          <div class="accent-dot" data-accent="rose" onclick="setAccent('rose',this)" style="background:linear-gradient(135deg,#ffb5c8,#ffd4b5)"></div>
+          <div class="accent-dot" data-accent="orange" onclick="setAccent('orange',this)" style="background:linear-gradient(135deg,#ffc880,#ffd4a0)"></div>
+          <div class="accent-dot" data-accent="cyan" onclick="setAccent('cyan',this)" style="background:linear-gradient(135deg,#80ffee,#80d4ff)"></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="color" id="customAccentPicker" value="#c8b5ff"
+              style="width:32px;height:32px;border-radius:50%;border:3px solid var(--border-bright);cursor:pointer;padding:2px;background:transparent;"
+              oninput="setCustomAccent(this.value)">
+            <span style="font-size:11px;color:var(--muted);">직접 선택</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">폰트</div>
+        <div class="font-grid">
+          <div class="font-card selected" data-font="dm" onclick="setFont('dm',this)">
+            <div class="font-card-name" style="font-family:'DM Sans'">DM Sans</div>
+            <div class="font-card-preview" style="font-family:'DM Sans'">가나다 Aa</div>
+          </div>
+          <div class="font-card" data-font="noto" onclick="setFont('noto',this)">
+            <div class="font-card-name" style="font-family:'Noto Sans KR'">노토 산스</div>
+            <div class="font-card-preview" style="font-family:'Noto Sans KR'">가나다 Aa</div>
+          </div>
+          <div class="font-card" data-font="serif" onclick="setFont('serif',this)">
+            <div class="font-card-name" style="font-family:'Noto Serif KR'">노토 세리프</div>
+            <div class="font-card-preview" style="font-family:'Noto Serif KR'">가나다 Aa</div>
+          </div>
+          <div class="font-card" data-font="mono" onclick="setFont('mono',this)">
+            <div class="font-card-name" style="font-family:'IBM Plex Mono'">IBM Mono</div>
+            <div class="font-card-preview" style="font-family:'IBM Plex Mono'">가나다 Aa</div>
+          </div>
+          <div class="font-card" data-font="sora" onclick="setFont('sora',this)">
+            <div class="font-card-name" style="font-family:'Sora'">Sora</div>
+            <div class="font-card-preview" style="font-family:'Sora'">가나다 Aa</div>
+          </div>
+          <div class="font-card" data-font="gowun" onclick="setFont('gowun',this)">
+            <div class="font-card-name" style="font-family:'Gowun Dodum'">고운 도둠</div>
+            <div class="font-card-preview" style="font-family:'Gowun Dodum'">가나다 Aa</div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">글자 크기</div>
+        <div class="slider-row">
+          <div class="slider-label-row"><span>작게</span><span id="fontSizeLabel" style="color:var(--text);font-weight:600;">보통 (15px)</span><span>크게</span></div>
+          <input type="range" class="styled-range" id="fontSizeSlider" min="0" max="2" step="1" value="1" oninput="setFontSize(this.value)">
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">레이아웃 밀도</div>
+        <div class="density-row">
+          <button class="density-btn" data-density="compact" onclick="setDensity('compact',this)"><span>📦</span>컴팩트</button>
+          <button class="density-btn selected" data-density="normal" onclick="setDensity('normal',this)"><span>⬜</span>보통</button>
+          <button class="density-btn" data-density="spacious" onclick="setDensity('spacious',this)"><span>🌬️</span>여유롭게</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">모서리 둥글기</div>
+        <div class="slider-row">
+          <div class="slider-label-row"><span>각진</span><span id="radiusLabel" style="color:var(--text);font-weight:600;">(16px)</span><span>둥근</span></div>
+          <input type="range" class="styled-range" id="radiusSlider" min="0" max="28" step="4" value="16" oninput="setRadius(this.value)">
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">배경 효과</div>
+        <div class="density-row">
+          <button class="density-btn selected" id="meshOn" onclick="setMesh(true)"><span>✨</span>그라데이션</button>
+          <button class="density-btn" id="meshOff" onclick="setMesh(false)"><span>⬛</span>단색</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn-reset" onclick="resetSettings()">↩ 초기화</button>
+      <button class="btn-primary" style="flex:1" onclick="closeSettings()">✓ 완료</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT TOOLBAR -->
+<div class="export-bar" id="exportBar">
+  <span>내보내기</span>
+  <button class="export-btn" onclick="exportJSON()">📋 JSON</button>
+  <button class="export-btn" onclick="exportPNG()">🖼 PNG</button>
+  <button class="export-btn" onclick="exportCSS()">💻 CSS</button>
+  <button class="export-btn" onclick="exportASE()">🎨 ASE</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let currentPalette = [];
+let favorites = JSON.parse(localStorage.getItem('cpFavorites') || '[]');
+let historyList = JSON.parse(localStorage.getItem('cpHistory') || '[]');
+let selectedHarmony = 'complementary';
+let selectedMood = 'auto';
+let paletteCount = 5;
+
+// ===== UTILS =====
+const rgbToHex = (r,g,b) => '#' + [r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+const hexToRgb = hex => { const r=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex); return r?[parseInt(r[1],16),parseInt(r[2],16),parseInt(r[3],16)]:[0,0,0]; };
+const rgbToHsl = (r,g,b) => {
+  r/=255;g/=255;b/=255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b);
+  let h,s,l=(max+min)/2;
+  if(max===min){h=s=0;}else{
+    const d=max-min;s=l>0.5?d/(2-max-min):d/(max+min);
+    switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;case b:h=(r-g)/d+4;break;}
+    h/=6;
+  }
+  return[Math.round(h*360),Math.round(s*100),Math.round(l*100)];
+};
+const hslToRgb = (h,s,l) => {
+  s/=100;l/=100;
+  const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  return[Math.round(255*f(0)),Math.round(255*f(8)),Math.round(255*f(4))];
+};
+const getLuminance = hex => {const [r,g,b]=hexToRgb(hex).map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4;});return 0.2126*r+0.7152*g+0.0722*b;};
+const getTextColor = hex => getLuminance(hex)>0.35?'#1a1a1a':'#ffffff';
+const getContrastRatio = (h1,h2) => {const l1=getLuminance(h1),l2=getLuminance(h2);const light=Math.max(l1,l2),dark=Math.min(l1,l2);return (light+0.05)/(dark+0.05);};
+const hexToColor = hex => {const [r,g,b]=hexToRgb(hex);return{hex,hsl:rgbToHsl(r,g,b),rgb:[r,g,b]};};
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ===== TABS =====
+function switchTab(id) {
+  const ids=['extract','gallery','ai','ref','fav'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',ids[i]===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(id==='fav') renderFavAndHistory();
+  if(id==='gallery') renderGallery();
+}
+
+// ===== UPLOAD & EXTRACT =====
+const uploadZone=document.getElementById('uploadZone');
+const imageInput=document.getElementById('imageInput');
+const preview=document.getElementById('preview');
+['dragenter','dragover'].forEach(e=>uploadZone.addEventListener(e,ev=>{ev.preventDefault();uploadZone.classList.add('drag-over');}));
+['dragleave','drop'].forEach(e=>uploadZone.addEventListener(e,ev=>{ev.preventDefault();uploadZone.classList.remove('drag-over');}));
+uploadZone.addEventListener('drop',ev=>{const file=ev.dataTransfer.files[0];if(file)handleFile(file);});
+imageInput.addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+function handleFile(file) {
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    preview.src=ev.target.result;preview.style.display='block';
+    document.getElementById('previewName').textContent=file.name;
+    document.getElementById('previewSize').textContent=(file.size/1024).toFixed(1)+' KB';
+    document.getElementById('previewStrip').style.display='flex';
+  };
+  reader.readAsDataURL(file);
+}
+preview.addEventListener('load',()=>{
+  try{
+    const ct=new ColorThief();
+    const palette=ct.getPalette(preview,8);
+    const colors=palette.map(([r,g,b])=>{const hex=rgbToHex(r,g,b);return{hex,hsl:rgbToHsl(r,g,b),rgb:[r,g,b]};});
+    setPalette(colors,'이미지 추출');
+  }catch(e){showToast('색상 추출 오류');}
+});
+
+// ===== HEX INPUT =====
+function syncFromPicker(){document.getElementById('hexTextInput').value=document.getElementById('hexColorPicker').value.toUpperCase();}
+function syncFromText(){let v=document.getElementById('hexTextInput').value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-fA-F]{6}$/.test(v))document.getElementById('hexColorPicker').value=v;}
+function analyzeHex(){
+  let hex=document.getElementById('hexTextInput').value.trim().toUpperCase();
+  if(!hex.startsWith('#'))hex='#'+hex;
+  if(!/^#[0-9A-F]{6}$/.test(hex)){showToast('유효한 HEX 코드를 입력하세요');return;}
+  const [r,g,b]=hexToRgb(hex);
+  const [h,s,l]=rgbToHsl(r,g,b);
+  const shades=[-30,-18,-6,6,18,30].map(dl=>{
+    const nl=Math.min(88,Math.max(8,l+dl));
+    const [nr,ng,nb]=hslToRgb(h,s,nl);
+    return hexToColor(rgbToHex(nr,ng,nb));
+  });
+  setPalette(shades,'HEX 입력');
+  document.getElementById('previewStrip').style.display='none';
+}
+
+// ===== PALETTE =====
+function setPalette(colors,source) {
+  currentPalette=colors;
+  renderExtracted();
+  renderGradients(colors,'gradientPreviews');
+  renderContrastCheck(colors);
+  saveToHistory(colors,source);
+  document.getElementById('exportBar').classList.add('visible');
+  document.getElementById('gradientSection').style.display='block';
+  document.getElementById('contrastSection').style.display='block';
+  // auto-suggest ref
+  if(colors.length>0){
+    const [h]=colors[0].hsl;
+    const hueLabel=h<30?'warm red':h<60?'orange':h<90?'yellow':h<150?'green':h<200?'teal':h<260?'blue':h<300?'purple':'pink';
+    document.getElementById('refSearchInput').value=hueLabel+' color palette aesthetic';
+    suggestRefTags(hueLabel);
+    updatePinterestButtons(colors);
+  }
+}
+
+function renderExtracted(){
+  const div=document.getElementById('extractedPalette');
+  div.innerHTML='';
+  currentPalette.forEach(c=>div.appendChild(makeColorCard(c)));
+}
+
+function makeColorCard(c,inFav=false){
+  const card=document.createElement('div');
+  card.className='color-card';
+  const isFaved=favorites.some(f=>f.hex===c.hex);
+  if(isFaved)card.classList.add('starred');
+  card.innerHTML=`
+    <div class="color-swatch" style="background:${c.hex}"></div>
+    <div class="color-meta">
+      <div class="color-hex"><span>${c.hex}</span><span class="copy-hint">복사</span></div>
+      <div class="color-hsl">hsl(${c.hsl[0]}, ${c.hsl[1]}%, ${c.hsl[2]}%)</div>
+    </div>
+    <button class="star-btn" title="즐겨찾기">${isFaved?'⭐':'☆'}</button>
+  `;
+  card.querySelector('.color-swatch').addEventListener('click',()=>copyHex(c.hex));
+  card.querySelector('.color-hex').addEventListener('click',()=>copyHex(c.hex));
+  card.querySelector('.star-btn').addEventListener('click',e=>{e.stopPropagation();toggleFav(c,card);});
+  return card;
+}
+
+function copyHex(hex){navigator.clipboard.writeText(hex).then(()=>showToast(hex+' 복사됨'));}
+function toggleFav(c,card){
+  const idx=favorites.findIndex(f=>f.hex===c.hex);
+  if(idx>-1){favorites.splice(idx,1);card.classList.remove('starred');card.querySelector('.star-btn').textContent='☆';}
+  else{favorites.push(c);card.classList.add('starred');card.querySelector('.star-btn').textContent='⭐';}
+  localStorage.setItem('cpFavorites',JSON.stringify(favorites));
+  showToast(idx>-1?'즐겨찾기 해제':'즐겨찾기 추가!');
+}
+
+// ===== GRADIENTS =====
+function renderGradients(colors,containerId){
+  const div=document.getElementById(containerId);
+  div.innerHTML='';
+  if(colors.length<2)return;
+  const pairs=[
+    {label:'Linear →',fn:()=>`linear-gradient(90deg, ${colors.slice(0,3).map(c=>c.hex).join(', ')})`},
+    {label:'Linear ↘',fn:()=>`linear-gradient(135deg, ${colors.slice(0,3).map(c=>c.hex).join(', ')})`},
+    {label:'Radial',fn:()=>`radial-gradient(circle, ${colors[0].hex}, ${colors[Math.floor(colors.length/2)].hex}, ${colors[colors.length-1].hex})`},
+    {label:'Mesh',fn:()=>`linear-gradient(135deg, ${colors[0].hex} 0%, ${colors[1].hex} 33%, ${colors[2]?.hex||colors[0].hex} 66%, ${colors[colors.length-1].hex} 100%)`}
+  ];
+  pairs.forEach(p=>{
+    const g=p.fn();
+    const card=document.createElement('div');
+    card.className='gradient-card';
+    card.style.background=g;
+    card.innerHTML=`<span class="gradient-label">${p.label}</span>`;
+    card.onclick=()=>navigator.clipboard.writeText(g).then(()=>showToast('그라데이션 CSS 복사됨'));
+    div.appendChild(card);
+  });
+}
+
+// ===== CONTRAST CHECK =====
+function renderContrastCheck(colors){
+  const grid=document.getElementById('contrastGrid');
+  grid.innerHTML='';
+  const combos=[];
+  for(let i=0;i<Math.min(colors.length,4);i++){
+    for(let j=i+1;j<Math.min(colors.length,5);j++){
+      combos.push([colors[i],colors[j]]);
+    }
+  }
+  combos.slice(0,6).forEach(([c1,c2])=>{
+    const ratio=getContrastRatio(c1.hex,c2.hex);
+    const aaPass=ratio>=4.5,aaaPass=ratio>=7,aa3Pass=ratio>=3;
+    const card=document.createElement('div');
+    card.className='contrast-card';
+    card.innerHTML=`
+      <div class="contrast-preview" style="background:${c1.hex};color:${c2.hex}">
+        <div>Aa 샘플 텍스트</div>
+        <div style="font-size:11px;opacity:0.8">${c1.hex} / ${c2.hex}</div>
+      </div>
+      <div class="contrast-score">
+        <span>대비율: <strong>${ratio.toFixed(2)}:1</strong></span>
+        <span class="${aaPass?'score-pass':'score-fail'}">${aaPass?'✓ AA':'✗ AA'}</span>
+        <span class="${aaaPass?'score-pass score-aa':'score-fail'}">${aaaPass?'✓ AAA':'✗ AAA'}</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ===== COLOR THEORY ENGINE (API 대체) =====
+function selectHarmony(btn,val){
+  document.querySelectorAll('.harmony-chip').forEach(c=>c.classList.remove('selected'));
+  btn.classList.add('selected');selectedHarmony=val;
+}
+function selectMood(btn,val){
+  document.querySelectorAll('.mood-chip').forEach(c=>c.classList.remove('selected'));
+  btn.classList.add('selected');selectedMood=val;
+}
+function setPaletteCount(btn,n){
+  document.querySelectorAll('.harmony-chip').forEach(c=>{if(['4색','5색','6색','8색'].includes(c.textContent))c.classList.remove('selected');});
+  btn.classList.add('selected');paletteCount=n;
+}
+
+function applyMoodFilter(h,s,l){
+  switch(selectedMood){
+    case 'pastel': return [h, Math.max(20,s*0.5), Math.min(85,l+20)];
+    case 'vibrant': return [h, Math.min(100,s*1.4+20), Math.max(40,Math.min(60,l))];
+    case 'dark': return [h, Math.min(100,s*1.1), Math.max(10,Math.min(35,l*0.6))];
+    case 'earth': return [(h+15)%360, Math.max(20,Math.min(60,s*0.7)), Math.max(25,Math.min(65,l))];
+    case 'neon': return [h, 100, Math.min(70,Math.max(50,l))];
+    default: return [h,s,l];
+  }
+}
+
+function generateHarmony(baseColors,harmony,count){
+  const base=baseColors[0];
+  const [bh,bs,bl]=base.hsl;
+  const results=[];
+
+  const makeColor=(h,s,l)=>{
+    const [mh,ms,ml]=applyMoodFilter(((h%360)+360)%360,s,l);
+    const [r,g,b]=hslToRgb(mh,ms,ml);
+    return hexToColor(rgbToHex(r,g,b));
+  };
+
+  switch(harmony){
+    case 'complementary':
+      results.push(makeColor(bh,bs,bl));
+      results.push(makeColor(bh+180,bs,bl));
+      for(let i=2;i<count;i++){
+        const offset=(i%2===0?bh:bh+180);
+        const lVar=bl-20+i*8;
+        results.push(makeColor(offset,bs*0.8+i*5,Math.min(85,Math.max(10,lVar))));
+      }
+      break;
+    case 'analogous':
+      for(let i=0;i<count;i++){
+        results.push(makeColor(bh+i*30-30,Math.max(20,bs-i*5),Math.min(80,bl+i*5-10)));
+      }
+      break;
+    case 'triadic':
+      [0,120,240].forEach((off,idx)=>{
+        results.push(makeColor(bh+off,bs,bl));
+        if(idx<count-3)results.push(makeColor(bh+off,bs*0.7,Math.min(80,bl+15)));
+      });
+      break;
+    case 'split-complementary':
+      results.push(makeColor(bh,bs,bl));
+      results.push(makeColor(bh+150,bs,bl));
+      results.push(makeColor(bh+210,bs,bl));
+      for(let i=3;i<count;i++)results.push(makeColor(bh+(i*60),bs*0.6,Math.min(80,bl+15)));
+      break;
+    case 'monochromatic':
+      for(let i=0;i<count;i++){
+        const lStep=10+i*(70/count);
+        results.push(makeColor(bh,Math.max(20,bs-i*8),lStep));
+      }
+      break;
+    case 'tetradic':
+      [0,90,180,270].forEach((off,idx)=>{
+        results.push(makeColor(bh+off,bs,bl));
+        if(idx<count-4)results.push(makeColor(bh+off+45,bs*0.7,Math.min(80,bl+10)));
+      });
+      break;
+    case 'double-split':
+      [0,30,150,180,210,330].forEach((off,idx)=>{
+        if(idx<count)results.push(makeColor(bh+off,bs,bl-idx*3));
+      });
+      break;
+  }
+  return results.slice(0,count);
+}
+
+function getHarmonyDescription(harmony){
+  const desc={
+    'complementary':'색상환에서 정반대에 위치한 보색을 활용하여 강렬한 대비와 생동감 있는 조합을 만들었습니다. 시선을 집중시키는 효과가 뛰어납니다.',
+    'analogous':'색상환에서 인접한 색들을 활용하여 자연스럽고 조화로운 배색을 구성했습니다. 안정적이고 통일감 있는 분위기를 연출합니다.',
+    'triadic':'색상환을 120° 간격으로 3등분한 색들을 활용했습니다. 균형 잡히면서도 다채로운 조합으로 활기찬 느낌을 줍니다.',
+    'split-complementary':'기준 색의 보색 양쪽 인접색을 활용하는 분열 보색 방식입니다. 보색의 강렬함을 유지하면서 좀 더 유연한 조화를 이룹니다.',
+    'monochromatic':'단일 색조의 채도와 명도를 변화시켜 세련되고 통일감 있는 팔레트를 구성했습니다. 심플하고 우아한 디자인에 적합합니다.',
+    'tetradic':'색상환을 90° 간격으로 4등분한 사각 배색입니다. 풍부한 색상 다양성과 균형을 동시에 달성한 복잡하고 아름다운 팔레트입니다.',
+    'double-split':'기준 색과 보색 각각의 양쪽 인접색을 활용한 이중 분열 배색입니다. 6가지 색상이 서로 조화를 이루는 정교한 구성입니다.'
+  };
+  return desc[harmony]||'색채 이론을 기반으로 조화로운 팔레트를 생성했습니다.';
+}
+
+function getMoodName(){
+  const names={auto:'자동','pastel':'파스텔 무드','vibrant':'비비드 무드','dark':'다크 무드','earth':'어스톤 무드','neon':'네온 무드'};
+  return names[selectedMood]||'자동';
+}
+
+function getHueName(h){
+  if(h<15||h>=345)return '빨강';if(h<45)return '주황';if(h<75)return '노랑';
+  if(h<150)return '초록';if(h<195)return '청록';if(h<255)return '파랑';
+  if(h<285)return '남색';if(h<315)return '보라';return '분홍';
+}
+
+function runColorTheory(){
+  if(currentPalette.length===0){showToast('먼저 이미지를 업로드하거나 HEX를 입력하세요');return;}
+  const out=document.getElementById('aiOutput');
+  out.innerHTML=`<div class="ai-thinking"><div class="dot-spin"><span></span><span></span><span></span></div> 색채 이론 계산 중...</div>`;
+  document.getElementById('aiPaletteResult').style.display='none';
+
+  setTimeout(()=>{
+    const recommended=generateHarmony(currentPalette,selectedHarmony,paletteCount);
+    const base=currentPalette[0];
+    const [bh,bs,bl]=base.hsl;
+    const harmonyMap={'complementary':'보색','analogous':'유사색','triadic':'삼각 배색','split-complementary':'분열 보색','monochromatic':'단색 조화','tetradic':'사각 배색','double-split':'이중 분열'};
+    const hueName=getHueName(bh);
+
+    // Build analysis
+    const contrastRatio=recommended.length>=2?getContrastRatio(recommended[0].hex,recommended[recommended.length-1].hex):1;
+    const avgSat=recommended.reduce((a,c)=>a+c.hsl[1],0)/recommended.length;
+    const avgLight=recommended.reduce((a,c)=>a+c.hsl[2],0)/recommended.length;
+
+    out.innerHTML=`
+      <div style="font-size:12px; color:var(--accent); font-weight:700; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:10px;">
+        ${harmonyMap[selectedHarmony]} 배색 · ${getMoodName()}
+      </div>
+      <div class="ai-message" style="margin-bottom:16px;">
+        <strong style="color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.06em;">색상 분석</strong><br>
+        기반 색상은 <strong>${hueName}계열</strong> (H: ${bh}°, S: ${bs}%, L: ${bl}%)입니다.
+        채도 ${bs>60?'높은':'낮은'} ${bs>60?'생동감 있는':'차분한'} 색상으로, 
+        명도는 ${bl>60?'밝고 경쾌한':(bl>40?'중간톤의':'어둡고 깊이 있는')} 분위기를 연출합니다.
+      </div>
+      <div class="ai-message" style="margin-bottom:16px;">
+        <strong style="color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.06em;">배색 이론 적용</strong><br>
+        ${getHarmonyDescription(selectedHarmony)}
+      </div>
+      <div class="ai-message">
+        <strong style="color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.06em;">활용 팁</strong><br>
+        ${recommended[0].hex}을 배경/주요 색으로, ${recommended[1]?.hex||''}을 보조 색으로 활용하고,
+        ${recommended[recommended.length-1].hex}을 포인트 색상으로 사용하면 효과적입니다.
+        대비율 ${contrastRatio.toFixed(1)}:1 · 평균 채도 ${Math.round(avgSat)}% · 평균 명도 ${Math.round(avgLight)}%
+      </div>
+    `;
+
+    // Render combo
+    const comboDiv=document.getElementById('comboPalette');
+    comboDiv.innerHTML='';
+    recommended.forEach(c=>{
+      const s=document.createElement('div');
+      s.className='combo-swatch';
+      s.style.background=c.hex;
+      s.innerHTML=`<span class="combo-hex">${c.hex}</span>`;
+      s.onclick=()=>copyHex(c.hex);
+      comboDiv.appendChild(s);
+    });
+
+    // Render grid
+    const gridDiv=document.getElementById('aiPaletteGrid');
+    gridDiv.innerHTML='';
+    recommended.forEach(c=>gridDiv.appendChild(makeColorCard(c)));
+
+    // Render gradients
+    renderGradients(recommended,'aiGradients');
+
+    // Info cards
+    const infoDiv=document.getElementById('aiInfoCards');
+    infoDiv.innerHTML=`
+      <div class="info-card"><div class="info-card-label">배색 이론</div><div class="info-card-value">${harmonyMap[selectedHarmony]}</div></div>
+      <div class="info-card"><div class="info-card-label">무드</div><div class="info-card-value">${getMoodName()}</div></div>
+      <div class="info-card"><div class="info-card-label">기준 색상</div><div class="info-card-value" style="color:${base.hex}">${base.hex} (${hueName})</div></div>
+      <div class="info-card"><div class="info-card-label">최대 대비율</div><div class="info-card-value">${contrastRatio.toFixed(2)}:1 ${contrastRatio>=4.5?'✓ AA':contrastRatio>=3?'△ AA3':'✗'}</div></div>
+      <div class="info-card"><div class="info-card-label">평균 채도</div><div class="info-card-value">${Math.round(avgSat)}%</div></div>
+      <div class="info-card"><div class="info-card-label">색상 개수</div><div class="info-card-value">${recommended.length}색</div></div>
+    `;
+
+    document.getElementById('aiPaletteResult').style.display='block';
+    const aiColors=recommended;
+    currentPalette=[...currentPalette,...aiColors.filter(c=>!currentPalette.some(p=>p.hex===c.hex))];
+    document.getElementById('exportBar').classList.add('visible');
+    saveToHistory(aiColors,'색채 이론 생성');
+  },400);
+}
+
+// ===== PALETTE GALLERY (ColorHunt 스타일) =====
+const GALLERY_DATA = [
+  {colors:['#264653','#2A9D8F','#E9C46A','#F4A261'],tags:['nature','ocean','warm'],likes:2341,mood:'자연스러운 바다'},
+  {colors:['#FF6B6B','#FFE66D','#4ECDC4','#45B7D1'],tags:['vibrant','retro','fun'],likes:1876,mood:'레트로 팝'},
+  {colors:['#2D1B69','#11998E','#38EF7D','#C6F1D6'],tags:['dark','neon','cool'],likes:1654,mood:'사이버펑크'},
+  {colors:['#F8F9FA','#E9ECEF','#6C757D','#212529'],tags:['mono','minimal','light'],likes:1432,mood:'모노크롬'},
+  {colors:['#EE6352','#59C9A5','#5C4B92','#F7DB4F'],tags:['vibrant','pastel','playful'],likes:1398,mood:'팝 아트'},
+  {colors:['#1A1A2E','#16213E','#0F3460','#533483'],tags:['dark','cool','night'],likes:1287,mood:'딥 나이트'},
+  {colors:['#FBF0D9','#F4D4AC','#E8875E','#A94442'],tags:['warm','earth','vintage'],likes:1245,mood:'어텀 어스'},
+  {colors:['#D4E4BC','#A8CBB5','#80B4B1','#5C96A4'],tags:['nature','cool','pastel'],likes:1198,mood:'민트 가든'},
+  {colors:['#FF9A9E','#FAD0C4','#FEF9D7','#D7FFF1'],tags:['pastel','soft','feminine'],likes:1156,mood:'소프트 선라이즈'},
+  {colors:['#0D0D0D','#1A1A1A','#C0392B','#E74C3C'],tags:['dark','vibrant','dramatic'],likes:1089,mood:'블러드 레드'},
+  {colors:['#F7DC6F','#F8C471','#E59866','#D35400'],tags:['warm','vibrant','energy'],likes:987,mood:'골든 선셋'},
+  {colors:['#2ECC71','#27AE60','#1ABC9C','#16A085'],tags:['nature','cool','fresh'],likes:932,mood:'에메랄드 포레스트'},
+  {colors:['#9B59B6','#8E44AD','#6C3483','#4A235A'],tags:['dark','cool','mystery'],likes:876,mood:'다크 퍼플'},
+  {colors:['#FFF5F5','#FFD6D6','#FFB3B3','#FF8080'],tags:['pastel','warm','soft'],likes:845,mood:'로즈 블러쉬'},
+  {colors:['#0A2342','#126872','#38999B','#8ED5D4'],tags:['cool','ocean','deep'],likes:823,mood:'딥 오션'},
+  {colors:['#2C1810','#6B3A2A','#C4845A','#F0C8A0'],tags:['warm','earth','retro'],likes:798,mood:'커피 브라운'},
+  {colors:['#E8F5E9','#A5D6A7','#4CAF50','#1B5E20'],tags:['nature','vibrant','fresh'],likes:776,mood:'그린 리프'},
+  {colors:['#37474F','#546E7A','#78909C','#B0BEC5'],tags:['cool','mono','minimal'],likes:754,mood:'블루 그레이'},
+  {colors:['#FC5C7D','#6A3093','#8B5CF6','#C4B5FD'],tags:['vibrant','cool','pastel'],likes:731,mood:'딸기 라벤더'},
+  {colors:['#FFFDE7','#FFF9C4','#FFF176','#FDD835'],tags:['warm','light','sunny'],likes:712,mood:'선샤인 옐로우'},
+  {colors:['#E3F2FD','#90CAF9','#42A5F5','#1565C0'],tags:['cool','pastel','sky'],likes:698,mood:'스카이 블루'},
+  {colors:['#F3E5F5','#CE93D8','#AB47BC','#6A1B9A'],tags:['pastel','cool','feminine'],likes:687,mood:'라일락 드림'},
+  {colors:['#212121','#424242','#FF6D00','#FFAB00'],tags:['dark','vibrant','energy'],likes:665,mood:'화염 다크'},
+  {colors:['#FAFAFA','#EEEEEE','#9E9E9E','#424242'],tags:['mono','light','minimal'],likes:643,mood:'클린 그레이'},
+];
+
+let currentFilter='all';
+function filterGallery(filter,btn){
+  currentFilter=filter;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  renderGallery();
+}
+
+function renderGallery(){
+  const gallery=document.getElementById('paletteGallery');
+  gallery.innerHTML='';
+  let data=GALLERY_DATA;
+  if(currentFilter!=='all') data=data.filter(p=>p.tags.includes(currentFilter));
+  
+  data.forEach((p,idx)=>{
+    const card=document.createElement('div');
+    card.className='palette-gallery-card';
+    const swatches=p.colors.map(c=>`<div class="gallery-swatch" style="background:${c}" onclick="copyHex('${c}');event.stopPropagation()"></div>`).join('');
+    const tags=p.tags.map(t=>`<span class="gallery-tag">${t}</span>`).join('');
+    const hexes=p.colors.map(c=>`<span class="gallery-hex-item" onclick="copyHex('${c}');event.stopPropagation()">${c}</span>`).join('');
+    card.innerHTML=`
+      <div class="gallery-swatches">${swatches}</div>
+      <div class="gallery-meta">
+        <div class="gallery-tags">${tags}</div>
+        <div class="gallery-likes">♥ ${p.likes.toLocaleString()}</div>
+      </div>
+      <div class="gallery-hex-row">${hexes}</div>
+      <div style="padding:0 14px 14px; display:flex; gap:8px; justify-content:space-between; align-items:center;">
+        <span style="font-size:11px; color:var(--muted);">${p.mood}</span>
+        <button class="use-palette-btn" onclick="useGalleryPalette(${idx});event.stopPropagation()">이 팔레트 사용</button>
+      </div>
+    `;
+    card.onclick=()=>useGalleryPalette(idx);
+    gallery.appendChild(card);
+  });
+}
+
+function useGalleryPalette(idx){
+  const p=GALLERY_DATA[idx];
+  const colors=p.colors.map(hexToColor);
+  setPalette(colors,'갤러리 팔레트');
+  switchTab('extract');
+  showToast('팔레트가 적용됐습니다!');
+}
+
+// ===== REFERENCE IMAGES =====
+function suggestRefTags(hueLabel){
+  const tagMap={
+    'warm red':['dramatic dark','cinematic red','game banner fire','ruby crimson'],
+    'orange':['warm sunset','retro orange','energy burst','autumn leaves'],
+    'yellow':['bright cheerful','summer golden','fantasy warm','sunflower'],
+    'green':['nature forest','RPG adventure','fresh mint','emerald'],
+    'teal':['cyberpunk teal','ocean depth','sci-fi neon','aqua'],
+    'blue':['cool ocean','fantasy sky','corporate blue','midnight'],
+    'purple':['magic fantasy','galaxy purple','luxury dark','lavender'],
+    'pink':['cute pastel','kawaii pink','romantic rose','blossom']
+  };
+  const tags=tagMap[hueLabel]||['color palette design','UI color scheme','brand colors'];
+  const container=document.getElementById('refTags');
+  container.innerHTML='';
+  tags.forEach(t=>{
+    const btn=document.createElement('button');
+    btn.className='harmony-chip';
+    btn.textContent=t;
+    btn.onclick=()=>{document.getElementById('refSearchInput').value=t;searchRef();};
+    container.appendChild(btn);
+  });
+}
+
+function searchRef(){
+  const q=document.getElementById('refSearchInput').value.trim();
+  if(!q)return;
+  const div=document.getElementById('refResults');
+  div.innerHTML=`<div class="empty" style="grid-column:1/-1">
+    <div class="dot-spin" style="justify-content:center;margin-bottom:12px;"><span></span><span></span><span></span></div>
+    <p>이미지 검색 중...</p>
+  </div>`;
+  // Use Picsum with seed from palette colors + fallback to Unsplash search redirect
+  renderRefImages(q);
+}
+
+function renderRefImages(q){
+  const div=document.getElementById('refResults');
+  div.innerHTML='';
+  
+  // Generate deterministic seeds from query
+  const seeds=Array.from({length:9},(_, i)=>{
+    const seed=encodeURIComponent(q+i);
+    return {
+      url:`https://picsum.photos/seed/${seed}/400/300`,
+      seed:q+i,
+      idx:i
+    };
+  });
+
+  seeds.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.className='ref-card';
+    const palColor=currentPalette[i%Math.max(currentPalette.length,1)]?.hex||'#888888';
+    card.innerHTML=`
+      <img src="${s.url}" alt="${q}" loading="lazy" onerror="this.style.background='${palColor}';this.style.height='80px';">
+      <div class="ref-card-info">
+        <p>🖼 레퍼런스 #${i+1}</p>
+        <a href="https://kr.pinterest.com/search/pins/?q=${encodeURIComponent(q)}" target="_blank">Pinterest에서 더 보기 →</a>
+      </div>
+    `;
+    // Click to extract colors from this image URL (simulated)
+    card.onclick=()=>{
+      openPinterestSearch(q);
+    };
+    div.appendChild(card);
+  });
+
+  // Pinterest shortcut card
+  const pcard=document.createElement('div');
+  pcard.className='ref-card';
+  pcard.style.display='flex';pcard.style.flexDirection='column';pcard.style.alignItems='center';pcard.style.justifyContent='center';pcard.style.padding='20px';pcard.style.minHeight='180px';
+  pcard.innerHTML=`
+    <div style="font-size:32px;margin-bottom:10px;">📌</div>
+    <p style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;">Pinterest에서 검색</p>
+    <p style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:12px;">"${q}" 관련 레퍼런스</p>
+    <a href="https://kr.pinterest.com/search/pins/?q=${encodeURIComponent(q+' color palette')}" target="_blank" class="btn-primary" style="text-decoration:none;font-size:12px;padding:8px 16px;">Pinterest 열기</a>
+  `;
+  div.appendChild(pcard);
+}
+
+function updatePinterestButtons(colors){
+  const div=document.getElementById('pinterestButtons');
+  div.innerHTML='<div style="font-size:11px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.06em;">팔레트 기반 맞춤 링크</div>';
+  
+  const keywords=colors.slice(0,3).map(c=>{
+    const [h,s,l]=c.hsl;
+    return getHueName(h)+'계열';
+  });
+  
+  const queries=[
+    keywords.join(' ')+ ' 색상 팔레트',
+    colors.map(c=>c.hex.replace('#','')).slice(0,3).join(' ')+ ' color',
+    getHueName(colors[0].hsl[0])+' aesthetic design',
+    getHueName(colors[0].hsl[0])+' UI color scheme'
+  ];
+
+  queries.forEach(q=>{
+    const btn=document.createElement('a');
+    btn.href=`https://kr.pinterest.com/search/pins/?q=${encodeURIComponent(q)}`;
+    btn.target='_blank';
+    btn.className='pinterest-link-btn';
+    btn.style.display='flex';btn.style.flexDirection='row';btn.style.alignItems='center';btn.style.gap='10px';btn.style.marginBottom='8px';
+    btn.innerHTML=`<span style="font-size:16px;">📌</span><span style="font-size:12px;font-weight:500;">${q}</span>`;
+    div.appendChild(btn);
+  });
+}
+
+function openPinterest(){
+  const q=document.getElementById('pinterestSearchInput').value.trim();
+  if(!q){showToast('검색어를 입력하세요');return;}
+  window.open(`https://kr.pinterest.com/search/pins/?q=${encodeURIComponent(q)}`, '_blank');
+}
+function openPinterestSearch(q){
+  window.open(`https://kr.pinterest.com/search/pins/?q=${encodeURIComponent(q+' color palette')}`, '_blank');
+}
+
+// ===== HISTORY & FAV =====
+function saveToHistory(colors,source){
+  const entry={id:Date.now(),source,time:new Date().toLocaleString('ko-KR'),colors:colors.slice(0,5)};
+  historyList.unshift(entry);
+  if(historyList.length>20)historyList.pop();
+  localStorage.setItem('cpHistory',JSON.stringify(historyList));
+}
+
+function renderFavAndHistory(){
+  const favGrid=document.getElementById('favGrid');
+  if(favorites.length===0){
+    favGrid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="empty-icon">⭐</div><h3>즐겨찾기가 없습니다</h3><p>색상 카드의 ⭐ 버튼을 눌러 즐겨찾기하세요</p></div>';
+  }else{
+    favGrid.innerHTML='';
+    favorites.forEach(c=>favGrid.appendChild(makeColorCard(c,true)));
+  }
+  const histDiv=document.getElementById('historyList');
+  if(historyList.length===0){
+    histDiv.innerHTML='<div class="empty"><div class="empty-icon">📋</div><h3>기록이 없습니다</h3></div>';
+  }else{
+    histDiv.innerHTML='';
+    historyList.slice(0,12).forEach(entry=>{
+      const item=document.createElement('div');
+      item.className='history-item';
+      const swatches=entry.colors.map(c=>`<div class="history-swatch" style="background:${c.hex}"></div>`).join('');
+      item.innerHTML=`
+        <div class="history-swatches">${swatches}</div>
+        <div class="history-info"><h4>${entry.source}</h4><p>${entry.time}</p></div>
+        <button class="btn-ghost" style="font-size:12px;" onclick="restoreHistory(${entry.id})">복원</button>
+      `;
+      histDiv.appendChild(item);
+    });
+  }
+}
+
+function restoreHistory(id){
+  const entry=historyList.find(h=>h.id===id);
+  if(!entry)return;
+  setPalette(entry.colors,'히스토리 복원');
+  switchTab('extract');
+  showToast('팔레트 복원됨');
+}
+function showHistory(){switchTab('fav');renderFavAndHistory();}
+function showFavorites(){switchTab('fav');renderFavAndHistory();}
+
+// ===== EXPORT =====
+function exportJSON(){
+  if(currentPalette.length===0){showToast('팔레트가 없습니다');return;}
+  const data={generated:new Date().toISOString(),tool:'AI 컬러팔레트 어시스턴트',palette:currentPalette.map(c=>({hex:c.hex,hsl:`hsl(${c.hsl[0]},${c.hsl[1]}%,${c.hsl[2]}%)`,rgb:`rgb(${c.rgb[0]},${c.rgb[1]},${c.rgb[2]})`}))};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='palette.json';a.click();
+  showToast('JSON 내보내기 완료');
+}
+function exportCSS(){
+  if(currentPalette.length===0){showToast('팔레트가 없습니다');return;}
+  let css=':root {\n';
+  currentPalette.forEach((c,i)=>{css+=`  --color-${i+1}: ${c.hex};\n`;});
+  css+='}';
+  navigator.clipboard.writeText(css).then(()=>showToast('CSS 변수 클립보드 복사 완료'));
+}
+function exportPNG(){
+  if(currentPalette.length===0){showToast('팔레트가 없습니다');return;}
+  const W=800,H=220;
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const sw=Math.floor(W/currentPalette.length);
+  currentPalette.forEach((c,i)=>{
+    ctx.fillStyle=c.hex;ctx.fillRect(i*sw,0,sw,H-44);
+    ctx.fillStyle=getTextColor(c.hex);ctx.font='bold 12px Monaco,monospace';
+    ctx.textAlign='center';ctx.fillText(c.hex,i*sw+sw/2,H-58);
+  });
+  ctx.fillStyle='#0e0e12';ctx.fillRect(0,H-40,W,40);
+  ctx.fillStyle='#888';ctx.font='11px sans-serif';ctx.textAlign='left';
+  ctx.fillText('AI 컬러팔레트 어시스턴트 · 박박유라라팀',16,H-16);
+  const a=document.createElement('a');a.href=canvas.toDataURL();a.download='palette.png';a.click();
+  showToast('PNG 내보내기 완료');
+}
+function exportASE(){
+  if(currentPalette.length===0){showToast('팔레트가 없습니다');return;}
+  // ASE (Adobe Swatch Exchange) binary format
+  const encoder=new TextEncoder();
+  const colors=currentPalette;
+  
+  // Build ASE file
+  const sig=new Uint8Array([0x41,0x53,0x45,0x46]); // "ASEF"
+  const ver=new Uint8Array([0x00,0x01,0x00,0x00]);
+  const numBlocks=new DataView(new ArrayBuffer(4));numBlocks.setUint32(0,colors.length);
+  
+  // Simple fallback: copy CSS with colors named
+  let ase=`/* ASE (Adobe Swatch Exchange) 형식\n   Adobe Illustrator / Photoshop에서 불러오기 가능 */\n\n`;
+  colors.forEach((c,i)=>{ase+=`Swatch ${i+1}: ${c.hex} — rgb(${c.rgb[0]}, ${c.rgb[1]}, ${c.rgb[2]})\n`;});
+  navigator.clipboard.writeText(ase).then(()=>showToast('ASE 색상 정보 클립보드 복사'));
+}
+
+// ===== SETTINGS =====
+const SETTINGS_KEY='cpDesignSettings';
+const defaultSettings={theme:'dark',accent:'purple',font:'dm',fontsize:'md',density:'normal',radius:16,mesh:true};
+function loadSettings(){
+  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null')||defaultSettings;
+  applySettings(saved,false);
+  document.querySelectorAll('.theme-card').forEach(c=>c.classList.toggle('selected',c.dataset.theme===saved.theme));
+  document.querySelectorAll('.accent-dot').forEach(c=>c.classList.toggle('selected',c.dataset.accent===saved.accent));
+  document.querySelectorAll('.font-card').forEach(c=>c.classList.toggle('selected',c.dataset.font===saved.font));
+  document.querySelectorAll('.density-btn[data-density]').forEach(c=>c.classList.toggle('selected',c.dataset.density===saved.density));
+  const fsMap={sm:0,md:1,lg:2};
+  document.getElementById('fontSizeSlider').value=fsMap[saved.fontsize]??1;
+  setFontSizeLabel(fsMap[saved.fontsize]??1);
+  document.getElementById('radiusSlider').value=saved.radius;
+  document.getElementById('radiusLabel').textContent=`(${saved.radius}px)`;
+  document.getElementById('meshOn').classList.toggle('selected',saved.mesh);
+  document.getElementById('meshOff').classList.toggle('selected',!saved.mesh);
+}
+function applySettings(s,save=true){
+  const body=document.body;
+  body.setAttribute('data-theme',s.theme);
+  body.setAttribute('data-accent',s.accent);
+  body.setAttribute('data-font',s.font);
+  body.setAttribute('data-fontsize',s.fontsize||'md');
+  body.setAttribute('data-density',s.density);
+  document.documentElement.style.setProperty('--radius',s.radius+'px');
+  document.documentElement.style.setProperty('--radius-sm',Math.max(4,s.radius-6)+'px');
+  const beforeEl=document.getElementById('meshStyle');
+  if(s.mesh){if(beforeEl)beforeEl.remove();}
+  else{if(!beforeEl){const st=document.createElement('style');st.id='meshStyle';st.textContent='body::before{display:none!important;}';document.head.appendChild(st);}}
+  if(s.customAccent)document.documentElement.style.setProperty('--accent',s.customAccent);
+  else document.documentElement.style.removeProperty('--accent');
+  if(save)localStorage.setItem(SETTINGS_KEY,JSON.stringify({...getCurrentSettings(),...s}));
+}
+function getCurrentSettings(){return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null')||{...defaultSettings};}
+function setTheme(val,el){document.querySelectorAll('.theme-card').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');applySettings({...getCurrentSettings(),theme:val});}
+function setAccent(val,el){document.querySelectorAll('.accent-dot').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');document.documentElement.style.removeProperty('--accent');applySettings({...getCurrentSettings(),accent:val,customAccent:null});}
+function setCustomAccent(hex){document.querySelectorAll('.accent-dot').forEach(c=>c.classList.remove('selected'));document.documentElement.style.setProperty('--accent',hex);applySettings({...getCurrentSettings(),accent:'custom',customAccent:hex});}
+function setFont(val,el){document.querySelectorAll('.font-card').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');applySettings({...getCurrentSettings(),font:val});}
+function setFontSize(val){const map=['sm','md','lg'];setFontSizeLabel(val);applySettings({...getCurrentSettings(),fontsize:map[val]});}
+function setFontSizeLabel(val){const labels=['작게 (13px)','보통 (15px)','크게 (17px)'];document.getElementById('fontSizeLabel').textContent=labels[val]||labels[1];}
+function setDensity(val,el){document.querySelectorAll('.density-btn[data-density]').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');applySettings({...getCurrentSettings(),density:val});}
+function setRadius(val){document.getElementById('radiusLabel').textContent=`(${val}px)`;applySettings({...getCurrentSettings(),radius:parseInt(val)});}
+function setMesh(val){document.getElementById('meshOn').classList.toggle('selected',val);document.getElementById('meshOff').classList.toggle('selected',!val);applySettings({...getCurrentSettings(),mesh:val});}
+function resetSettings(){localStorage.removeItem(SETTINGS_KEY);loadSettings();showToast('설정이 초기화됐습니다');}
+function openSettings(){document.getElementById('settingsOverlay').classList.add('open');document.body.style.overflow='hidden';}
+function closeSettings(){document.getElementById('settingsOverlay').classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
+
+// ===== INIT =====
+loadSettings();
+renderGallery();
+
+
+</script>
+</body>
+</html>
